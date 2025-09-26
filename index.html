@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador — Redes y Comunicaciones de Datos</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--text:#e5e7eb;--accent:#22c55e;--danger:#ef4444;--primary:#3b82f6}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,Arial}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a 40%);color:var(--text)}
+    .wrap{max-width:900px;margin:40px auto;padding:24px}
+    .card{background:linear-gradient(180deg,#0f172a,#0b1020);border:1px solid #1f2937;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid #1f2937}
+    header h1{font-size:18px;margin:0}
+    header .badge{color:#a5b4fc;background:#1f2937;border:1px solid #27324a;padding:6px 10px;border-radius:999px;font-size:12px}
+    main{padding:24px}
+    .muted{color:var(--muted)}
+    .btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:12px;padding:12px 16px;font-weight:600;color:#0b1220;background:var(--primary);cursor:pointer}
+    .btn.secondary{background:#334155;color:#e5e7eb}
+    .btn.ghost{background:transparent;border:1px solid #334155;color:#e5e7eb}
+    .btn.success{background:var(--accent)}
+    .btn.danger{background:var(--danger)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .q{font-size:18px;margin:0 0 12px 0}
+    .options{display:grid;gap:10px;margin:10px 0 4px 0}
+    .opt{background:#0b1220;border:1px solid #253047;border-radius:12px;padding:12px;cursor:pointer}
+    .opt input{margin-right:10px;accent-color:#60a5fa}
+    .opt:hover{border-color:#365179}
+    .progress{height:8px;background:#1f2937;border-radius:999px;overflow:hidden}
+    .fill{height:100%;background:linear-gradient(90deg,#60a5fa,#22d3ee);width:0%}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid #2b3954;background:#0b1220;color:#cbd5e1;font-size:12px}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+    .grid{display:grid;gap:12px}
+    .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .review-item{border:1px solid #22304a;border-radius:12px;padding:12px}
+    .correct{border-color:#14532d;background:rgba(34,197,94,.08)}
+    .wrong{border-color:#7f1d1d;background:rgba(239,68,68,.08)}
+    .small{font-size:12px}
+    .center{display:flex;justify-content:center;align-items:center}
+    .sp{height:8px}
+    .hidden{display:none}
+    @media (max-width:720px){.grid.cols-2{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <h1>Simulador — Redes y Comunicaciones de Datos</h1>
+        <div class="row">
+          <span id="sessionTag" class="badge">Listo para empezar</span>
+        </div>
+      </header>
+      <main>
+        <!-- Start Screen -->
+        <section id="start">
+          <p class="muted">Selecciona el tamaño del simulacro, baraja aleatoria y resultados al final con revisión de errores. El banco recuerda lo que ya resolviste para darte preguntas distintas (localStorage).</p>
+          <div class="grid cols-2" style="margin:18px 0">
+            <div>
+              <label class="muted small">Número de preguntas</label>
+              <select id="count" style="width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #23314b;background:#0b1220;color:#e5e7eb">
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="40" selected>40</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted small">Modo</label>
+              <select id="mode" style="width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #23314b;background:#0b1220;color:#e5e7eb">
+                <option value="random" selected>Preguntas aleatorias</option>
+                <option value="unseen">Priorizar no vistas</option>
+                <option value="mistakes">Solo falladas (si hay)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn" id="startBtn">Empezar simulacro</button>
+            <button class="btn ghost" id="clearBtn">Reiniciar banco (olvidar progreso)</button>
+          </div>
+          <div style="margin-top:12px" class="muted small">Consejo: Puedes repetir solo las falladas desde la pantalla de resultados.</div>
+        </section>
+
+        <!-- Quiz Screen -->
+        <section id="quiz" class="hidden">
+          <div class="topbar">
+            <div class="pill"><span id="counter">1</span>/<span id="total">40</span></div>
+            <div class="pill" id="topicTag">Tema: —</div>
+          </div>
+          <div class="progress"><div class="fill" id="bar"></div></div>
+          <h2 class="q" id="qtext">Pregunta</h2>
+          <div id="options" class="options"></div>
+          <div class="footer">
+            <button class="btn secondary" id="prevBtn">Anterior</button>
+            <div class="row">
+              <button class="btn ghost" id="skipBtn">Saltar</button>
+              <button class="btn" id="nextBtn">Siguiente</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Results Screen -->
+        <section id="results" class="hidden">
+          <h2 style="margin-top:0">Resultados</h2>
+          <p class="muted">Puntaje: <strong id="score"></strong>. Tiempo: <span id="elapsed"></span></p>
+          <div id="summary" class="grid cols-2" style="margin:16px 0"></div>
+          <div class="row" style="margin-top:8px;gap:8px">
+            <button class="btn success" id="retryWrong">Repetir solo falladas</button>
+            <button class="btn" id="newQuiz">Nuevo simulacro</button>
+            <button class="btn ghost" id="reviewBtn">Revisar detalle</button>
+          </div>
+          <div id="review" class="grid" style="margin-top:18px"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+  // ====== Banco de preguntas (40) ======
+  // Cada objeto: {id, topic, question, options:[A..D], answer (index), explanation}
+  const QUESTION_BANK = [
+    {id:1,topic:'OSI/Aplicación',question:'¿En qué capa del modelo OSI se ubica el protocolo HTTP?',options:['Capa 6','Capa 7','Capa 5','Capa 4'],answer:1,explanation:'HTTP es de Aplicación (L7).'},
+    {id:2,topic:'PDU',question:'¿Cuál es el nombre de la PDU de la capa de red (OSI)?',options:['Datos','Trama','Paquete','Segmento'],answer:2,explanation:'L3 = Paquete, L2 = Trama, L4 (TCP) = Segmento.'},
+    {id:3,topic:'OSI/Red',question:'¿Qué capa del modelo OSI es responsable del enrutamiento?',options:['Transporte','Red','Enlace de datos','Aplicación'],answer:1,explanation:'La capa de Red (L3) realiza el enrutamiento (IP).'},
+    {id:4,topic:'ARP',question:'¿Cuál es la función principal de ARP?',options:['Resolver nombres de dominio','Mapear direcciones IP a MAC','Descubrir routers vecinos','Encontrar puertos abiertos'],answer:1,explanation:'ARP resuelve IP→MAC en una LAN.'},
+    {id:5,topic:'DNS',question:'¿Qué protocolo resuelve nombres de dominio en direcciones IP?',options:['DHCP','DNS','NTP','ICMP'],answer:1,explanation:'DNS traduce nombres ↔ IP.'},
+    {id:6,topic:'Encapsulación',question:'¿En qué capa OSI se añaden direcciones MAC origen y destino?',options:['Transporte','Red','Enlace de datos','Física'],answer:2,explanation:'L2 agrega cabecera con MAC O/D.'},
+    {id:7,topic:'PDU',question:'La unidad de datos en la capa de enlace se denomina:',options:['Paquete','Trama','Segmento','Datagrama'],answer:1,explanation:'Enlace (L2) = Trama.'},
+    {id:8,topic:'Puertos',question:'¿Puerto por defecto de HTTP?',options:['443/TCP','80/TCP','53/UDP','22/TCP'],answer:1,explanation:'HTTP 80/TCP, HTTPS 443/TCP.'},
+    {id:9,topic:'Puertos',question:'¿Puerto por defecto de HTTPS?',options:['80/TCP','25/TCP','110/TCP','443/TCP'],answer:3,explanation:'HTTPS 443/TCP.'},
+    {id:10,topic:'Cables',question:'Para conectar una PC a un switch con UTP (sin auto‑MDI/MDIX) se usa:',options:['Cable directo','Cable cruzado','Rollover','Consola'],answer:0,explanation:'Dispositivos distintos → directo.'},
+    {id:11,topic:'Cables',question:'Para conectar switch–switch con UTP (sin auto‑MDI/MDIX) se usa:',options:['Directo','Cruzado','Rollover','Consola'],answer:1,explanation:'Dispositivos iguales → cruzado.'},
+    {id:12,topic:'IP Privadas',question:'¿Cuál de estas direcciones es privada (RFC 1918)?',options:['172.32.1.1','8.8.8.8','172.20.5.4','11.0.0.1'],answer:2,explanation:'Privadas: 10/8, 172.16/12 (16–31), 192.168/16.'},
+    {id:13,topic:'IP Privadas',question:'¿Cuál NO es una dirección privada?',options:['10.11.12.13','172.31.9.9','172.32.0.1','192.168.100.5'],answer:2,explanation:'172.32.0.1 está fuera del rango 172.16–31.'},
+    {id:14,topic:'Subnetting',question:'Una PC con 192.168.10.66/25: ¿cuál es el broadcast de su subred?',options:['192.168.10.127','192.168.10.255','192.168.10.191','192.168.10.223'],answer:0,explanation:'/25 → bloques de 128; 0–127 ⇒ bcast .127.'},
+    {id:15,topic:'Subnetting',question:'Host A: 10.7.4.100/24. ¿Cuál es su dirección de red?',options:['10.7.4.255','10.7.4.1','10.7.4.0','10.7.4.100'],answer:2,explanation:'/24 → red .0.'},
+    {id:16,topic:'Subnetting',question:'IP 192.168.1.130/26: ¿a qué subred pertenece?',options:['192.168.1.0/26','192.168.1.64/26','192.168.1.128/26','192.168.1.192/26'],answer:2,explanation:'/26 → bloques de 64; 128–191.'},
+    {id:17,topic:'Subnetting',question:'¿Cuántos hosts útiles tiene una subred /26?',options:['32','62','64','126'],answer:1,explanation:'2^(32−26)=64 totales; útiles=64−2=62.'},
+    {id:18,topic:'Máscaras',question:'¿Cuál es la máscara de una /27?',options:['255.255.255.248','255.255.255.224','255.255.255.240','255.255.255.192'],answer:1,explanation:'/27 = 224.'},
+    {id:19,topic:'Máscaras',question:'Si hay 4 bits de host disponibles, la máscara es:',options:['255.255.255.240','255.255.255.224','255.255.255.128','255.255.255.248'],answer:0,explanation:'4 bits host ⇒ /28 ⇒ 255.255.255.240.'},
+    {id:20,topic:'FLSM',question:'Dividir una /24 en /28 genera:',options:['4 subredes','8 subredes','16 subredes','32 subredes'],answer:2,explanation:'Pides 4 bits ⇒ 2^4=16 subredes.'},
+    {id:21,topic:'Subnetting',question:'¿Cuál es el tamaño del bloque (incremento) para una /27?',options:['16','32','64','8'],answer:1,explanation:'256 − 224 = 32.'},
+    {id:22,topic:'ICMP',question:'El comando ping utiliza:',options:['TCP','UDP','ICMP','ARP'],answer:2,explanation:'Ping envía ICMP Echo Request/Reply.'},
+    {id:23,topic:'TCP',question:'Orden correcto del Three‑Way Handshake en TCP:',options:['ACK → SYN → SYN‑ACK','SYN → ACK → SYN‑ACK','SYN → SYN‑ACK → ACK','SYN‑ACK → SYN → ACK'],answer:2,explanation:'SYN, SYN‑ACK, ACK.'},
+    {id:24,topic:'UDP',question:'Característica de UDP:',options:['Confiable y con control de flujo','Orientado a conexión','Menor latencia, sin garantía de entrega','Reordena segmentos automáticamente'],answer:2,explanation:'UDP es no orientado a conexión y sin garantías.'},
+    {id:25,topic:'DHCP',question:'¿Qué hace un servidor DHCP?',options:['Traduce nombres a IP','Asignación dinámica de IP, máscara y gateway','Controla congestión en TCP','Resuelve IP a MAC'],answer:1,explanation:'DHCP entrega parámetros de red a clientes.'},
+    {id:26,topic:'Routing',question:'En una tabla de enrutamiento, ¿qué campo señala el próximo salto?',options:['Métrica','Interfaz de entrada','Next hop','TTL'],answer:2,explanation:'El next hop es la IP del próximo router.'},
+    {id:27,topic:'VLAN',question:'¿Qué tecnología reduce el dominio de broadcast en Capa 2?',options:['STP','VLAN','NAT','OSPF'],answer:1,explanation:'VLAN segmenta el dominio de broadcast.'},
+    {id:28,topic:'CIDR',question:'La sumarización de 192.168.8.0/24 y 192.168.9.0/24 es:',options:['192.168.8.0/25','192.168.8.0/23','192.168.0.0/16','192.168.8.0/22'],answer:1,explanation:'Dos /24 contiguas → /23.'},
+    {id:29,topic:'Herramientas',question:'¿Qué comando muestra la tabla ARP en Windows?',options:['ipconfig','arp -a','route print','netstat -an'],answer:1,explanation:'"arp -a" lista la caché ARP.'},
+    {id:30,topic:'Dispositivos',question:'¿Qué dispositivo opera principalmente en Capa 2?',options:['Router','Switch','Repetidor','Firewall L3'],answer:1,explanation:'Switch = Capa 2 (conmutación).'},
+    {id:31,topic:'Fibra',question:'¿Por qué se usan dos hilos en una conexión de fibra?',options:['Más distancia sin degradación','Evitar diafonía','Tolerancia a fallas','Permitir conectividad full‑duplex'],answer:3,explanation:'Un hilo TX y otro RX simultáneamente.'},
+    {id:32,topic:'MTU',question:'La MTU típica de Ethernet (payload L3) es:',options:['1500 bytes','1518 bytes','1492 bytes','2048 bytes'],answer:0,explanation:'Ethernet = 1500 B para capa 3; 1518 incluye cabecera/trailer L2.'},
+    {id:33,topic:'IP/Fragmentación',question:'Si DF=0 y la MTU del siguiente enlace es menor, ¿quién puede fragmentar el paquete IP?',options:['Host de origen','Switch','Router','Hub'],answer:2,explanation:'El router fragmenta si DF=0.'},
+    {id:34,topic:'FLSM',question:'Dividir una /24 en /26 produce:',options:['2 subredes','4 subredes','8 subredes','16 subredes'],answer:1,explanation:'Se piden 2 bits → 4 subredes.'},
+    {id:35,topic:'Multicast',question:'¿Cuál es una dirección IPv4 de multidifusión (multicast)?',options:['224.0.0.1','192.0.2.1','127.0.0.1','169.254.1.1'],answer:0,explanation:'Multicast: 224.0.0.0–239.255.255.255.'},
+    {id:36,topic:'APIPA',question:'Si falla DHCP y el host se autoconfigura, ¿qué rango usa APIPA?',options:['169.254.0.0/16','100.64.0.0/10','198.51.100.0/24','172.32.0.0/16'],answer:0,explanation:'APIPA: 169.254.0.0/16.'},
+    {id:37,topic:'Herramientas',question:'¿Qué comando muestra la configuración IP del host en Windows?',options:['ifconfig','ip addr','ipconfig','route'],answer:2,explanation:'Windows: ipconfig.'},
+    {id:38,topic:'NAT',question:'PAT (NAT Overload) se describe como:',options:['1:1 entre IP privada y pública','Muchos a uno usando puertos','Traducción estática por interfaz','Traducción solo para IPv6'],answer:1,explanation:'PAT multiplexa muchas IP privadas en una IP pública usando puertos.'},
+    {id:39,topic:'Dispositivos',question:'¿En qué capa opera principalmente un router?',options:['Capa 2','Capa 3','Capa 4','Capa 1'],answer:1,explanation:'Router = Capa 3.'},
+    {id:40,topic:'PDU',question:'La PDU de la capa de transporte en TCP se denomina:',options:['Paquete','Trama','Segmento','Mensaje'],answer:2,explanation:'En TCP la PDU es el segmento.'}
+  ];
+
+  // ====== Estado ======
+  let session = {
+    questions: [], // objetos extendidos con shuffle por sesión
+    answers: [],   // índice marcado por el usuario (-1 si vacío)
+    correctIdx: [], // índice correcto tras barajar
+    startTime: 0
+  };
+
+  // Utilidades
+  const $ = sel => document.querySelector(sel);
+  const shuffle = arr => arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const pickUnseen = (n) => {
+    const seen = new Set(JSON.parse(localStorage.getItem('askedIds')||'[]'));
+    const unseen = QUESTION_BANK.filter(q=>!seen.has(q.id));
+    let list = [];
+    if(unseen.length >= n){
+      list = shuffle(unseen).slice(0,n);
+    } else {
+      // tomar todos los no vistos y completar con vistos aleatorios
+      const rest = shuffle(QUESTION_BANK.filter(q=>seen.has(q.id))).slice(0, n - unseen.length);
+      list = shuffle(unseen).concat(rest);
+    }
+    return list;
+  };
+
+  const pickMistakes = () => {
+    const wrongIds = JSON.parse(localStorage.getItem('wrongIds')||'[]');
+    const list = QUESTION_BANK.filter(q=>wrongIds.includes(q.id));
+    return list.length ? shuffle(list) : pickUnseen(10);
+  };
+
+  const pickRandom = (n) => shuffle(QUESTION_BANK).slice(0,n);
+
+  const persistAsked = (ids)=>{
+    const prev = new Set(JSON.parse(localStorage.getItem('askedIds')||'[]'));
+    ids.forEach(id=>prev.add(id));
+    localStorage.setItem('askedIds', JSON.stringify(Array.from(prev)));
+  };
+
+  const markWrong = (ids)=>{
+    localStorage.setItem('wrongIds', JSON.stringify(ids));
+  };
+
+  // ====== Render ======
+  const startScreen = $('#start');
+  const quizScreen = $('#quiz');
+  const resultsScreen = $('#results');
+  const sessionTag = $('#sessionTag');
+
+  function startQuiz(){
+    const n = parseInt($('#count').value,10);
+    const mode = $('#mode').value;
+    let base = [];
+    if(mode==='unseen') base = pickUnseen(n);
+    else if(mode==='mistakes') base = pickMistakes().slice(0,n);
+    else base = pickRandom(n);
+
+    // preparar sesión con shuffle de alternativas por pregunta
+    session.questions = base.map(q=>{
+      const order = shuffle(q.options.map((opt,i)=>({i,opt})));
+      const options = order.map(o=>o.opt);
+      const correctIdx = order.findIndex(o=>o.i===q.answer);
+      return { ...q, optionsShuffled: options, correctIdx };
+    });
+    session.answers = Array(session.questions.length).fill(-1);
+    session.correctIdx = session.questions.map(q=>q.correctIdx);
+    session.startTime = Date.now();
+
+    $('#total').textContent = session.questions.length;
+    sessionTag.textContent = `En progreso — ${session.questions.length} preguntas`;
+    showQuestion(0);
+    startScreen.classList.add('hidden');
+    resultsScreen.classList.add('hidden');
+    quizScreen.classList.remove('hidden');
+  }
+
+  let current = 0;
+  function showQuestion(i){
+    current = i;
+    const q = session.questions[i];
+    $('#qtext').textContent = q.question;
+    $('#counter').textContent = i+1;
+    $('#topicTag').textContent = `Tema: ${q.topic}`;
+    const pct = ((i)/session.questions.length)*100;
+    $('#bar').style.width = pct + '%';
+
+    const box = $('#options');
+    box.innerHTML = '';
+    q.optionsShuffled.forEach((opt,idx)=>{
+      const id = `opt_${idx}`;
+      const div = document.createElement('label');
+      div.className = 'opt';
+      div.innerHTML = `<input type="radio" name="opt" id="${id}" ${session.answers[i]===idx?'checked':''}> <strong>${String.fromCharCode(65+idx)}.</strong> ${opt}`;
+      div.addEventListener('click',()=>{
+        session.answers[i] = idx;
+      });
+      box.appendChild(div);
+    });
+
+    $('#prevBtn').disabled = i===0;
+    $('#nextBtn').textContent = i===session.questions.length-1 ? 'Finalizar' : 'Siguiente';
+  }
+
+  function next(){
+    if(current===session.questions.length-1){
+      finish();
+    } else {
+      showQuestion(current+1);
+    }
+  }
+  function prev(){ if(current>0) showQuestion(current-1); }
+  function skip(){ session.answers[current] = session.answers[current] ?? -1; next(); }
+
+  function finish(){
+    // Calcular score y preparar revisión
+    const askedIds = session.questions.map(q=>q.id);
+    persistAsked(askedIds);
+
+    const wrong = [];
+    let correct = 0;
+    session.questions.forEach((q,idx)=>{
+      if(session.answers[idx]===session.correctIdx[idx]) correct++; else wrong.push(q.id);
+    });
+    markWrong(wrong);
+
+    const total = session.questions.length;
+    const pct = Math.round((correct/total)*100);
+    const elapsedMs = Date.now()-session.startTime;
+    const mins = Math.floor(elapsedMs/60000);
+    const secs = Math.floor((elapsedMs%60000)/1000).toString().padStart(2,'0');
+
+    $('#score').textContent = `${correct}/${total} (${pct}%)`;
+    $('#elapsed').textContent = `${mins}:${secs}`;
+
+    // Resumen por tema
+    const byTopic = {};
+    session.questions.forEach((q,idx)=>{
+      if(!byTopic[q.topic]) byTopic[q.topic]={ok:0,total:0};
+      byTopic[q.topic].total++;
+      if(session.answers[idx]===session.correctIdx[idx]) byTopic[q.topic].ok++;
+    });
+    const sum = $('#summary');
+    sum.innerHTML='';
+    Object.entries(byTopic).forEach(([topic,stat])=>{
+      const d = document.createElement('div');
+      const rate = Math.round((stat.ok/stat.total)*100);
+      d.className='review-item';
+      d.innerHTML = `<div><strong>${topic}</strong></div><div class="muted small">${stat.ok}/${stat.total} • ${rate}%</div>`;
+      sum.appendChild(d);
+    });
+
+    // Revisión detallada
+    const rev = $('#review');
+    rev.innerHTML='';
+    session.questions.forEach((q,idx)=>{
+      const user = session.answers[idx];
+      const item = document.createElement('div');
+      item.className = 'review-item ' + (user===q.correctIdx ? 'correct' : 'wrong');
+      const answerLetter = user>=0 ? String.fromCharCode(65+user) : '—';
+      const correctLetter = String.fromCharCode(65+q.correctIdx);
+      const optionsList = q.optionsShuffled.map((o,i)=>`${String.fromCharCode(65+i)}. ${o}`).join('<br>');
+      item.innerHTML = `<div><strong>Q${idx+1}.</strong> ${q.question}</div>
+      <div class="small" style="margin:6px 0">${optionsList}</div>
+      <div class="small">Tu respuesta: <strong>${answerLetter}</strong> • Correcta: <strong>${correctLetter}</strong></div>
+      <div class="small muted" style="margin-top:6px">Explicación: ${q.explanation}</div>`;
+      rev.appendChild(item);
+    });
+
+    // UI
+    $('#bar').style.width = '100%';
+    sessionTag.textContent = 'Finalizado';
+    quizScreen.classList.add('hidden');
+    resultsScreen.classList.remove('hidden');
+  }
+
+  // ====== Eventos ======
+  $('#startBtn').addEventListener('click', startQuiz);
+  $('#clearBtn').addEventListener('click', ()=>{
+    localStorage.removeItem('askedIds');
+    localStorage.removeItem('wrongIds');
+    alert('Progreso borrado. El banco queda como nuevo.');
+  });
+  $('#nextBtn').addEventListener('click', next);
+  $('#prevBtn').addEventListener('click', prev);
+  $('#skipBtn').addEventListener('click', skip);
+  $('#newQuiz').addEventListener('click', ()=>{ resultsScreen.classList.add('hidden'); startScreen.classList.remove('hidden'); sessionTag.textContent='Listo para empezar'; });
+  $('#retryWrong').addEventListener('click', ()=>{
+    const wrongIds = JSON.parse(localStorage.getItem('wrongIds')||'[]');
+    if(!wrongIds.length){ alert('No tienes preguntas falladas almacenadas.'); return; }
+    $('#count').value = String(Math.min(40, wrongIds.length));
+    $('#mode').value = 'mistakes';
+    startQuiz();
+  });
+  const reviewBox = $('#review');
+  $('#reviewBtn').addEventListener('click', ()=>{ reviewBox.scrollIntoView({behavior:'smooth'}); });
+
+  </script>
+</body>
+</html>
